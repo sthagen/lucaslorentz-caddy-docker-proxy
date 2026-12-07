@@ -13,7 +13,7 @@ Every time a Docker object changes, the plugin updates the Caddyfile and trigger
 
 ## Table of contents
 
-  * [Basic usage example, using docker compose](#basic-usage-example-using-docker-compose)
+  * [Basic usage example, using docker compose](#basic-usage-example-docker-compose)
   * [Labels to Caddyfile conversion](#labels-to-caddyfile-conversion)
     + [Tokens and arguments](#tokens-and-arguments)
     + [Ordering and isolation](#ordering-and-isolation)
@@ -360,6 +360,26 @@ caddy.reverse_proxy: "{{upstreams}}"
 reverse_proxy "192.168.0.1 192.168.0.2"
 ```
 
+### lowestExposedPort
+
+Returns the lowest TCP port exposed by the current container (`EXPOSE` in the image, or `--expose`/`expose:` at runtime). It is meant to be used as the port argument of `upstreams`, so the port doesn't need to be hardcoded in the label.
+
+Only available for containers. For swarm services it fails with an error, and the port must be specified explicitly.
+
+Examples:
+```
+caddy.reverse_proxy: {{upstreams lowestExposedPort}}
+↓
+reverse_proxy 192.168.0.1:8080 192.168.0.2:8080
+```
+```
+caddy.reverse_proxy: {{upstreams https lowestExposedPort}}
+↓
+reverse_proxy https://192.168.0.1:8443 https://192.168.0.2:8443
+```
+
+When the container exposes more than one TCP port, the lowest one is used. If it's not the right one, specify the port explicitly.
+
 ## Examples
 Proxying all requests to a domain to the container
 ```yml
@@ -519,10 +539,10 @@ Check the **examples** folder to see how to set them in a Docker Compose file.
 
 ## Viewing the generated Caddyfile
 
-The generated Caddyfile is automatically saved to `Caddyfile.autosave` inside Caddy's config directory whenever it changes. The full path is logged at startup and depends on the environment (typically `/config/caddy/Caddyfile.autosave` in Docker). You can inspect it to troubleshoot label-to-Caddyfile conversion issues:
+The generated Caddyfile is automatically saved to `Caddyfile.autosave` inside Caddy's config directory whenever it changes. The full path is logged at startup and depends on the environment (typically `/config/caddy/Caddyfile.autosave` in Docker). To print the file on the host for a container named `caddy`, run:
 
 ```sh
-docker exec <caddy-container> cat /config/caddy/Caddyfile.autosave
+docker cp caddy:/config/caddy/Caddyfile.autosave - | tar -xOf -
 ```
 
 ## Docker images
